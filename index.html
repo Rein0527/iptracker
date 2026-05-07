@@ -15,11 +15,21 @@
   <script>
     const TRACKER_ENDPOINT = "https://ip-tracker-worker.rein0527.workers.dev";
 
+    // 5 分鐘冷卻時間
+    const TRACKER_COOLDOWN_MS = 5 * 60 * 1000;
+
     async function sendVisitLog() {
       try {
+        // 若你只有一個頁面，用固定 key 即可
         const storageKey = "visit_logged_v1";
 
-        if (localStorage.getItem(storageKey)) {
+        const now = Date.now();
+        const lastSentRaw = localStorage.getItem(storageKey);
+        const lastSentTime = lastSentRaw ? Number(lastSentRaw) : 0;
+
+        // 如果 5 分鐘內已經寄過，就不重寄
+        if (lastSentTime && now - lastSentTime < TRACKER_COOLDOWN_MS) {
+          console.log("5 分鐘內已記錄過，不重複寄信");
           return;
         }
 
@@ -34,8 +44,12 @@
           })
         });
 
+        // 成功寄信後，記錄這次時間
         if (response.ok) {
-          localStorage.setItem(storageKey, new Date().toISOString());
+          localStorage.setItem(storageKey, String(now));
+          console.log("訪客紀錄已送出");
+        } else {
+          console.warn("Visit log failed:", await response.text());
         }
       } catch (error) {
         console.warn("Visit log failed:", error);
