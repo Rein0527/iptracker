@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <title>我的網站</title>
+</head>
+
+<body>
+  <h1>歡迎來到我的網站</h1>
+
+  <p>
+    本網站會記錄訪客 IP、瀏覽器資訊與大略地區，用於網站安全與流量分析。
+  </p>
+
+  <script>
+    const TRACKER_ENDPOINT = "https://你的-worker.workers.dev";
+
+    async function sendVisitLog() {
+      try {
+        const storageKey = "visit_logged_v1";
+
+        if (localStorage.getItem(storageKey)) {
+          return;
+        }
+
+        const response = await fetch(TRACKER_ENDPOINT, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            pageTitle: document.title,
+            pageUrl: location.href
+          })
+        });
+
+        if (response.ok) {
+          localStorage.setItem(storageKey, new Date().toISOString());
+        }
+      } catch (error) {
+        console.warn("Visit log failed:", error);
+      }
+    }
+
+    sendVisitLog();
+  </script>
+</body>
+</html>
